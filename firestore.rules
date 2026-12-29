@@ -1,0 +1,274 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared hardened primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOutfitId(id) {
+      return id is string && id in ['breeze', 'sunset', 'glacier', 'volt', 'coral', 'prism'];
+    }
+
+    function isValidBoardId(id) {
+      return id is string && id in ['cloud', 'amber', 'mint', 'obsidian', 'sakura', 'solar'];
+    }
+
+    function isValidTrailId(id) {
+      return id is string && id in ['mist', 'sparks', 'neon', 'frost', 'stars', 'aurora'];
+    }
+
+    function isValidDisplayName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 60;
+    }
+
+    function isValidLastDailyDate(d) {
+      return d is string && d.size() <= 10 && (d == '' || d.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    // Validation blueprint for UserProgress (safe on both create and update)
+    function isValidUserProgress(data, expectedUid) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'currentLevel',
+          'highestLevel',
+          'points',
+          'totalLevelsBeaten',
+          'dailyStreak',
+          'lastDailyDate',
+          'unlockedOutfits',
+          'unlockedBoards',
+          'unlockedTrails',
+          'equippedOutfit',
+          'equippedBoard',
+          'equippedTrail',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'currentLevel',
+          'highestLevel',
+          'points',
+          'totalLevelsBeaten',
+          'dailyStreak',
+          'lastDailyDate',
+          'unlockedOutfits',
+          'unlockedBoards',
+          'unlockedTrails',
+          'equippedOutfit',
+          'equippedBoard',
+          'equippedTrail',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == expectedUid
+        && data.uid == request.auth.uid
+        && isValidDisplayName(data.displayName)
+        && data.currentLevel is int
+        && data.currentLevel >= 1
+        && data.currentLevel <= 1000
+        && data.highestLevel is int
+        && data.highestLevel >= 1
+        && data.highestLevel <= 1000
+        && data.points is int
+        && data.points >= 0
+        && data.points <= 100000000
+        && data.totalLevelsBeaten is int
+        && data.totalLevelsBeaten >= 0
+        && data.totalLevelsBeaten <= 100000
+        && data.dailyStreak is int
+        && data.dailyStreak >= 0
+        && data.dailyStreak <= 10000
+        && isValidLastDailyDate(data.lastDailyDate)
+        && data.unlockedOutfits is list
+        && data.unlockedOutfits.size() >= 1
+        && data.unlockedOutfits.size() <= 6
+        && data.unlockedOutfits[0] is string
+        && data.unlockedOutfits.hasOnly(['breeze', 'sunset', 'glacier', 'volt', 'coral', 'prism'])
+        && data.unlockedBoards is list
+        && data.unlockedBoards.size() >= 1
+        && data.unlockedBoards.size() <= 6
+        && data.unlockedBoards[0] is string
+        && data.unlockedBoards.hasOnly(['cloud', 'amber', 'mint', 'obsidian', 'sakura', 'solar'])
+        && data.unlockedTrails is list
+        && data.unlockedTrails.size() >= 1
+        && data.unlockedTrails.size() <= 6
+        && data.unlockedTrails[0] is string
+        && data.unlockedTrails.hasOnly(['mist', 'sparks', 'neon', 'frost', 'stars', 'aurora'])
+        && isValidOutfitId(data.equippedOutfit)
+        && data.equippedOutfit in data.unlockedOutfits
+        && isValidBoardId(data.equippedBoard)
+        && data.equippedBoard in data.unlockedBoards
+        && isValidTrailId(data.equippedTrail)
+        && data.equippedTrail in data.unlockedTrails
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint for DailyLeaderboardEntry (safe on both create and update)
+    function isValidLeaderboardEntry(data, pathDateKey, expectedUid) {
+      return data.keys().hasAll([
+          'uid',
+          'dateKey',
+          'displayName',
+          'score',
+          'timeMs',
+          'gems',
+          'outfitId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'dateKey',
+          'displayName',
+          'score',
+          'timeMs',
+          'gems',
+          'outfitId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == expectedUid
+        && data.uid == request.auth.uid
+        && isValidDateKey(data.dateKey)
+        && data.dateKey == pathDateKey
+        && isValidDisplayName(data.displayName)
+        && data.score is int
+        && data.score >= 1
+        && data.score <= 1000000
+        && data.timeMs is int
+        && data.timeMs >= 1000
+        && data.timeMs <= 3600000
+        && data.gems is int
+        && data.gems >= 0
+        && data.gems <= 500
+        && isValidOutfitId(data.outfitId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private per-user progress document (owner only, zero PII stored)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProgress(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProgress(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'currentLevel',
+            'highestLevel',
+            'points',
+            'totalLevelsBeaten',
+            'dailyStreak',
+            'lastDailyDate',
+            'unlockedOutfits',
+            'unlockedBoards',
+            'unlockedTrails',
+            'equippedOutfit',
+            'equippedBoard',
+            'equippedTrail',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId;
+    }
+
+    // Global Daily Challenge leaderboards partitioned by YYYY-MM-DD UTC date
+    match /dailyLeaderboards/{dateKey}/entries/{entryId} {
+      allow get: if isSignedIn()
+        && isValidDateKey(dateKey)
+        && isValidId(entryId)
+        && existing().dateKey == dateKey;
+
+      allow list: if isSignedIn()
+        && isValidDateKey(dateKey)
+        && existing().dateKey == dateKey;
+
+      allow create: if isVerifiedUser()
+        && isValidDateKey(dateKey)
+        && isValidId(entryId)
+        && request.auth.uid == entryId
+        && isValidLeaderboardEntry(incoming(), dateKey, entryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidDateKey(dateKey)
+        && isValidId(entryId)
+        && request.auth.uid == entryId
+        && isValidLeaderboardEntry(incoming(), dateKey, entryId)
+        && incoming().uid == existing().uid
+        && incoming().dateKey == existing().dateKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().score > existing().score
+          || (incoming().score == existing().score && incoming().timeMs < existing().timeMs)
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'score',
+          'timeMs',
+          'gems',
+          'outfitId',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidDateKey(dateKey)
+        && isValidId(entryId)
+        && request.auth.uid == entryId;
+    }
+  }
+}

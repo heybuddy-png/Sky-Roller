@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "User Progress",
+      "description": "Private player progression, points balance, and shop unlocks for Stride Sky.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name shown in profile and leaderboards.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "currentLevel": {
+          "type": "integer",
+          "description": "Currently selected level number (1-1000)."
+        },
+        "highestLevel": {
+          "type": "integer",
+          "description": "Highest unlocked level number (1-1000)."
+        },
+        "points": {
+          "type": "integer",
+          "description": "Spendable points balance earned from levels and daily challenges."
+        },
+        "totalLevelsBeaten": {
+          "type": "integer",
+          "description": "Cumulative count of levels completed."
+        },
+        "dailyStreak": {
+          "type": "integer",
+          "description": "Consecutive days completing the Daily Challenge."
+        },
+        "lastDailyDate": {
+          "type": "string",
+          "description": "Most recent UTC date completed (YYYY-MM-DD) or empty string.",
+          "maxLength": 10,
+          "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "unlockedOutfits": {
+          "type": "array",
+          "description": "Allowlisted IDs of unlocked skater outfits."
+        },
+        "unlockedBoards": {
+          "type": "array",
+          "description": "Allowlisted IDs of unlocked board designs."
+        },
+        "unlockedTrails": {
+          "type": "array",
+          "description": "Allowlisted IDs of unlocked trail particle effects."
+        },
+        "equippedOutfit": {
+          "type": "string",
+          "description": "Currently equipped skater outfit ID.",
+          "enum": ["breeze", "sunset", "glacier", "volt", "coral", "prism"]
+        },
+        "equippedBoard": {
+          "type": "string",
+          "description": "Currently equipped board design ID.",
+          "enum": ["cloud", "amber", "mint", "obsidian", "sakura", "solar"]
+        },
+        "equippedTrail": {
+          "type": "string",
+          "description": "Currently equipped trail effect ID.",
+          "enum": ["mist", "sparks", "neon", "frost", "stars", "aurora"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the player profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest progress sync."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "currentLevel",
+        "highestLevel",
+        "points",
+        "totalLevelsBeaten",
+        "dailyStreak",
+        "lastDailyDate",
+        "unlockedOutfits",
+        "unlockedBoards",
+        "unlockedTrails",
+        "equippedOutfit",
+        "equippedBoard",
+        "equippedTrail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLeaderboardEntry": {
+      "title": "Daily Leaderboard Entry",
+      "description": "A player's best score for a specific UTC date's Daily Challenge (contains no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitting player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "UTC date key in YYYY-MM-DD format.",
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name for the leaderboard.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "score": {
+          "type": "integer",
+          "description": "Best numeric score achieved on this day's challenge."
+        },
+        "timeMs": {
+          "type": "integer",
+          "description": "Completion time in milliseconds."
+        },
+        "gems": {
+          "type": "integer",
+          "description": "Number of gems collected during the run."
+        },
+        "outfitId": {
+          "type": "string",
+          "description": "Equipped outfit ID during the winning run.",
+          "enum": ["breeze", "sunset", "glacier", "volt", "coral", "prism"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the first entry on this date."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest high score update."
+        }
+      },
+      "required": [
+        "uid",
+        "dateKey",
+        "displayName",
+        "score",
+        "timeMs",
+        "gems",
+        "outfitId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Private player progression, currency, and cosmetic unlocks keyed by Auth UID."
+    },
+    "/dailyLeaderboards/{dateKey}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/DailyLeaderboardEntry" },
+      "description": "Daily Challenge high score entries partitioned by YYYY-MM-DD UTC date; entryId equals player UID."
+    }
+  }
+}

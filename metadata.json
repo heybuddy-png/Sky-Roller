@@ -1,0 +1,6 @@
+{
+  "name": "Stride Sky",
+  "description": "Glide across 1,000 seeded sky tracks in this instant-play split-stance skating arcade game with a cosmetic shop, Daily Challenges, global high scores, and cloud progress sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
